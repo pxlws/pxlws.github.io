@@ -22,6 +22,7 @@
     <div id="layout">
       {% include "partials/nav.njk" %}
       <div id="project-container">
+        {%- set projectBody %}
         <div class="project-hero-content"></div>
         <div class="project-content">
           <div class="project-header">
@@ -33,6 +34,12 @@
           </div>
           {% include "partials/project-sections.njk" %}
         </div>
+        {%- endset %}
+        {%- if passwordProtected %}
+        <noscript><p>This project is password protected. Turn on JavaScript to enter the password.</p></noscript>
+        <script type="application/json" id="project-encrypted">{{ projectBody | encryptProject(slug or page.fileSlug, password) | safe }}</script>
+        {%- else %}{{ projectBody | safe }}
+        {%- endif %}
       </div>
       {% include "partials/footer.njk" %}
     </div>

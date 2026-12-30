@@ -13,10 +13,6 @@ const gatesPath = path.join(root, "data", "project-gates.json");
 const featuredBasePath = path.join(root, "data", "featured-projects.base.json");
 const featuredPath = path.join(root, "data", "featured-projects.json");
 
-function hashPassword(password, salt) {
-  return crypto.createHash("sha256").update(salt + password).digest("hex");
-}
-
 function readJson(filePath, fallback) {
   if (!fs.existsSync(filePath)) {
     return fallback;
@@ -43,22 +39,17 @@ function syncProjectGates(cmsProjects) {
       return;
     }
 
-    const password = (data.password || "").trim();
+    // Only the encryption salt is published; a password hash would be easy to crack.
+    const existing = gates[slug];
+    gates[slug] = {
+      salt: existing && existing.salt ? existing.salt : crypto.randomBytes(16).toString("hex"),
+    };
 
-    if (password) {
-      const existing = gates[slug];
-      const salt = existing && existing.salt ? existing.salt : crypto.randomBytes(8).toString("hex");
-
-      gates[slug] = {
-        salt: salt,
-        hash: hashPassword(password, salt),
-      };
-      return;
-    }
-
-    if (!gates[slug]) {
+    if (!String(data.password || "").trim()) {
       console.warn(
-        "Warning: " + slug + " is password protected but has no password set."
+        "Warning: " +
+          slug +
+          " is password protected but has no password set, so nobody can open it."
       );
     }
   });

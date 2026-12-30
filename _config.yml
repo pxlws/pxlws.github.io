@@ -1,0 +1,11 @@
+# GitHub Pages publishes everything in this repository except what is listed here.
+# Eleventy builds the site, so Pages only needs to copy the finished files. Don't add
+# a .nojekyll file: it makes Pages ignore this list and serve the project sources.
+exclude:
+  - src/
+  - workers/
+  - node_modules/
+  - CONTENT.md
+  - package.json
+  - package-lock.json
+  - scripts/lib/
