@@ -38,6 +38,7 @@ module.exports = function (eleventyConfig) {
 
     return encryptProject(
       String(html),
+      slug,
       String(password || "").trim(),
       gates[slug] && gates[slug].salt
     );

@@ -9,3 +9,6 @@ exclude:
   - package.json
   - package-lock.json
   - scripts/lib/
+  # Protected projects' images. The build updates the lines below.
+  - projects/blinkappredesign/images/
+  - projects/blinkmoments/images/

@@ -40,9 +40,11 @@ After saving in the CMS, run `npm run build` to update the site, featured cards,
 
 ## What password protection covers
 
-The build encrypts the project's summary, text and image captions, so the published page has nothing to read without the password, including in reader mode and page source. The title and work card stay public.
+The build encrypts the project's summary, text and images, so the published site has nothing to show without the password, including in reader mode, page source and direct image links. The title, card text and card thumbnail stay public.
 
-It does not cover image files opened by direct link, or the files in this repository. `_config.yml` keeps the project sources off the published site.
+It does not cover the files in this repository. `_config.yml` keeps the project sources and original images off the published site.
+
+Turn protection on before adding images to a new private project, and set its password. For a minute or two after publishing, until the build finishes, newly added original images can be opened by direct link.
 
 ## Hidden projects
 

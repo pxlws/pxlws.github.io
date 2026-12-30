@@ -54,6 +54,18 @@ function loadCmsProjects() {
     });
 }
 
+// A protected project's images folder isn't published, so its card uses a public copy
+// of the thumbnail, made by scripts/sync-project-config.js.
+function publicCardThumb(slug, data) {
+  const thumb = data.cardThumb || "";
+
+  if (!data.passwordProtected || !thumb.startsWith("/projects/" + slug + "/images/")) {
+    return thumb;
+  }
+
+  return "/assets/card-thumbs/" + slug + path.extname(thumb);
+}
+
 function slugifyCategory(label) {
   return label.trim().toLowerCase().replace(/\s+/g, "-");
 }
@@ -109,7 +121,7 @@ function buildWorkColumns(cmsProjects) {
         href: "/projects/" + project.slug + "/index.html",
         cardDescription: data.cardDescription || "",
         cardTag: data.cardTag || "Product Design",
-        cardThumb: data.cardThumb || "",
+        cardThumb: publicCardThumb(project.slug, data),
         workOrder: data.workOrder ?? 99,
         categories: projectCategories(data.cardTag),
       };
@@ -164,7 +176,7 @@ function buildFeaturedProjects(cmsProjects, featuredBasePath) {
       href: "/projects/" + project.slug + "/",
       cardDescription: data.cardDescription || "",
       cardTag: data.cardTag || "Product Design",
-      cardThumb: data.cardThumb || "",
+      cardThumb: publicCardThumb(project.slug, data),
       featuredOrder: data.featuredOrder || 99,
     });
   });
@@ -185,6 +197,7 @@ module.exports = {
   isVisibleOnSite: isVisibleOnSite,
   isHiddenFromSite: isHiddenFromSite,
   loadCmsProjects: loadCmsProjects,
+  publicCardThumb: publicCardThumb,
   buildWorkColumns: buildWorkColumns,
   buildWorkCategories: buildWorkCategories,
   buildFeaturedProjects: buildFeaturedProjects,

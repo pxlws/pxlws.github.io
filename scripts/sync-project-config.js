@@ -6,9 +6,12 @@ const {
   buildFeaturedProjects,
   isHiddenFromSite,
   loadCmsProjects,
+  publicCardThumb,
 } = require("./lib/cms-projects");
 
 const root = path.join(__dirname, "..");
+const pagesConfigPath = path.join(root, "_config.yml");
+const thumbsDir = path.join(root, "assets", "card-thumbs");
 const gatesPath = path.join(root, "data", "project-gates.json");
 const featuredBasePath = path.join(root, "data", "featured-projects.base.json");
 const featuredPath = path.join(root, "data", "featured-projects.json");
@@ -58,6 +61,49 @@ function syncProjectGates(cmsProjects) {
   console.log("Updated data/project-gates.json");
 }
 
+function syncCardThumbs(cmsProjects) {
+  fs.rmSync(thumbsDir, { recursive: true, force: true });
+
+  cmsProjects.forEach(function (project) {
+    const source = project.data.cardThumb || "";
+    const target = publicCardThumb(project.slug, project.data);
+
+    if (isHiddenFromSite(project.data) || target === source) {
+      return;
+    }
+
+    fs.mkdirSync(thumbsDir, { recursive: true });
+    fs.copyFileSync(path.join(root, source), path.join(root, target));
+  });
+}
+
+// Keeps the original images of protected projects off the published site.
+function syncPagesConfig(cmsProjects) {
+  const marker = "  # Protected projects' images. The build updates the lines below.\n";
+  const config = fs.readFileSync(pagesConfigPath, "utf8");
+  const markerIndex = config.indexOf(marker);
+
+  if (markerIndex === -1) {
+    throw new Error("_config.yml is missing the line: " + marker.trim());
+  }
+
+  const lines = cmsProjects
+    .filter(function (project) {
+      return project.data.passwordProtected;
+    })
+    .map(function (project) {
+      return "  - projects/" + project.slug + "/images/\n";
+    });
+
+  fs.writeFileSync(
+    pagesConfigPath,
+    config.slice(0, markerIndex + marker.length) + lines.join("")
+  );
+  console.log("Updated _config.yml");
+}
+
 const cmsProjects = loadCmsProjects();
 syncFeaturedProjects(cmsProjects);
 syncProjectGates(cmsProjects);
+syncCardThumbs(cmsProjects);
+syncPagesConfig(cmsProjects);

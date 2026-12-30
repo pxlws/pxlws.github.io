@@ -43,6 +43,19 @@ function copyIfExists(source, target) {
   return true;
 }
 
+// Replaces the published copies so images that are no longer used, or no longer
+// locked, don't stay on the site.
+function publishLockedImages(slug) {
+  const built = path.join(builtRoot, slug, "locked");
+  const target = path.join(root, "projects", slug, "locked");
+
+  fs.rmSync(target, { recursive: true, force: true });
+
+  if (fs.existsSync(built)) {
+    fs.cpSync(built, target, { recursive: true });
+  }
+}
+
 function publishBuildOutputs() {
   let hadError = false;
 
@@ -61,6 +74,8 @@ function publishBuildOutputs() {
   }
 
   loadCmsProjects().forEach(function (project) {
+    publishLockedImages(project.slug);
+
     if (project.hidden) {
       if (fs.existsSync(project.target)) {
         fs.unlinkSync(project.target);
