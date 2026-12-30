@@ -42,7 +42,7 @@ After saving in the CMS, run `npm run build` to update the site, featured cards,
 
 The build encrypts the project's summary, text and image captions, so the published page has nothing to read without the password, including in reader mode and page source. The title and work card stay public.
 
-It applies to the published page only. It does not cover image files opened by direct link, or the files in this repository.
+It does not cover image files opened by direct link, or the files in this repository. `_config.yml` keeps the project sources off the published site.
 
 ## Hidden projects
 
