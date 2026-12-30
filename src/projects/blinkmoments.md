@@ -35,7 +35,7 @@ sections:
         items:
           - caption: Magnified view of a Moment card on the Clips list.
             width: 90
-            src: moment-highlighted.png
+            src: moment-highlighted.webp
   - heading: The Challenge
     blocks:
       - type: text
@@ -52,7 +52,7 @@ sections:
               education.
             width: 80
             showBackground: false
-            src: img_0741.gif
+            src: img_0741.webp
   - heading: Our Goals
     blocks:
       - type: text
@@ -81,7 +81,7 @@ sections:
         items:
           - caption: A selected Moment; video playback
             width: 70
-            src: imockup-iphone-15-pro-max-1.png
+            src: imockup-iphone-15-pro-max-1.webp
   - heading: The Result
     blocks:
       - type: text
