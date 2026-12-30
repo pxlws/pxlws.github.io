@@ -1,4 +1,9 @@
+const fs = require("fs");
+const path = require("path");
+
 const markdownIt = require("markdown-it");
+
+const encryptProject = require("./scripts/lib/encrypt-project");
 
 const md = markdownIt({
   html: true,
@@ -24,6 +29,18 @@ module.exports = function (eleventyConfig) {
     }
 
     return "images/" + src.replace(/^images\//, "");
+  });
+
+  eleventyConfig.addFilter("encryptProject", function (html, slug, password) {
+    const gates = JSON.parse(
+      fs.readFileSync(path.join(__dirname, "data", "project-gates.json"), "utf8")
+    );
+
+    return encryptProject(
+      String(html),
+      String(password || "").trim(),
+      gates[slug] && gates[slug].salt
+    );
   });
 
   eleventyConfig.addPassthroughCopy("projects/**/images");

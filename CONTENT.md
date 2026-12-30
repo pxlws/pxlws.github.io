@@ -33,10 +33,16 @@ The source file is `src/projects/blinkappredesign.md` — YAML frontmatter with 
 | **Visible on site** | When off, hides the project page and keeps it off Work and Featured work |
 | **Featured on home page** | Adds the project to Featured work on the home page |
 | **Featured order** | Controls sort order (lower = earlier) |
-| **Password protected** | Enables the password gate on the project page |
-| **Password** | Used when protection is on; hashed into `data/project-gates.json` on build |
+| **Password protected** | Encrypts the project page and asks visitors for the password |
+| **Password** | Encrypts the page on build. If protection is on and this is blank, nobody can open the project |
 
 After saving in the CMS, run `npm run build` to update the site, featured cards, and password gates.
+
+## What password protection covers
+
+The build encrypts the project's summary, text and image captions, so the published page has nothing to read without the password, including in reader mode and page source. The title and work card stay public.
+
+It applies to the published page only. It does not cover image files opened by direct link, or the files in this repository.
 
 ## Hidden projects
 

@@ -4,19 +4,33 @@
   if (!slug) return;
 
   var STORAGE_KEY = "project-gate-unlock-" + slug;
+  var KEY_STORAGE_KEY = "project-gate-key-" + slug;
 
-  function isUnlocked() {
+  function getStoredKey() {
     try {
-      return sessionStorage.getItem(STORAGE_KEY) === "1";
+      var stored = sessionStorage.getItem(KEY_STORAGE_KEY);
+      return stored ? fromBase64(stored) : null;
     } catch (e) {
-      return false;
+      return null;
     }
   }
 
-  function setUnlocked() {
+  function storeKey(keyBytes) {
     try {
+      sessionStorage.setItem(KEY_STORAGE_KEY, toBase64(keyBytes));
       sessionStorage.setItem(STORAGE_KEY, "1");
     } catch (e) {}
+  }
+
+  function clearStoredKey() {
+    try {
+      sessionStorage.removeItem(KEY_STORAGE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch (e) {}
+  }
+
+  function showProject(html) {
+    document.getElementById("project-container").innerHTML = html;
   }
 
   function lockPage() {
@@ -29,37 +43,60 @@
     document.body.classList.remove("project-gate-locked");
   }
 
-  function toHex(buffer) {
-    var bytes = new Uint8Array(buffer);
-    var hex = "";
-    for (var i = 0; i < bytes.length; i++) {
-      hex += bytes[i].toString(16).padStart(2, "0");
-    }
-    return hex;
+  function fromBase64(value) {
+    return Uint8Array.from(atob(value), function (char) {
+      return char.charCodeAt(0);
+    });
   }
 
-  function hashPassword(password, salt) {
+  function toBase64(bytes) {
+    return btoa(String.fromCharCode.apply(null, bytes));
+  }
+
+  function fromHex(value) {
+    return Uint8Array.from(value.match(/../g), function (byte) {
+      return parseInt(byte, 16);
+    });
+  }
+
+  function deriveKey(password, payload) {
     if (!window.crypto || !window.crypto.subtle) {
-      return Promise.reject(new Error("Secure hashing is not available in this browser."));
+      return Promise.reject(new Error("Decryption is not available in this browser."));
     }
 
     return window.crypto.subtle
-      .digest("SHA-256", new TextEncoder().encode((salt || "") + password))
-      .then(toHex);
+      .importKey("raw", new TextEncoder().encode(password.trim()), "PBKDF2", false, ["deriveBits"])
+      .then(function (material) {
+        return window.crypto.subtle.deriveBits(
+          {
+            name: "PBKDF2",
+            hash: "SHA-256",
+            salt: fromHex(payload.salt),
+            iterations: payload.iterations,
+          },
+          material,
+          256
+        );
+      })
+      .then(function (bits) {
+        return new Uint8Array(bits);
+      });
   }
 
-  function normalizeGate(entry) {
-    if (!entry) return null;
-
-    if (typeof entry === "string") {
-      return { hash: entry, salt: "" };
-    }
-
-    if (entry.hash) {
-      return { hash: entry.hash, salt: entry.salt || "" };
-    }
-
-    return null;
+  // Rejects with an OperationError when the key is wrong.
+  function decrypt(keyBytes, payload) {
+    return window.crypto.subtle
+      .importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"])
+      .then(function (key) {
+        return window.crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: fromBase64(payload.iv) },
+          key,
+          fromBase64(payload.data)
+        );
+      })
+      .then(function (html) {
+        return new TextDecoder().decode(html);
+      });
   }
 
   function goBack() {
@@ -71,10 +108,7 @@
     window.location.href = "/work/";
   }
 
-  function createGate(gate) {
-    var expectedHash = gate.hash;
-    var salt = gate.salt || "";
-
+  function createGate(payload) {
     var overlay = document.createElement("div");
     overlay.id = "project-gate";
     overlay.className = "project-gate";
@@ -110,21 +144,27 @@
       error.hidden = true;
       submit.disabled = true;
 
-      hashPassword(input.value, salt)
-        .then(function (digest) {
-          if (digest === expectedHash) {
-            setUnlocked();
-            unlockPage();
-            overlay.remove();
-            return;
-          }
+      var keyBytes;
 
-          error.hidden = false;
-          input.value = "";
-          input.focus();
+      deriveKey(input.value, payload)
+        .then(function (derived) {
+          keyBytes = derived;
+          return decrypt(keyBytes, payload);
         })
-        .catch(function () {
-          error.textContent = "Unable to verify password in this browser.";
+        .then(function (html) {
+          storeKey(keyBytes);
+          showProject(html);
+          unlockPage();
+          overlay.remove();
+        })
+        .catch(function (reason) {
+          if (reason && reason.name === "OperationError") {
+            error.textContent = "Incorrect password. Try again.";
+            input.value = "";
+            input.focus();
+          } else {
+            error.textContent = "Unable to verify password in this browser.";
+          }
           error.hidden = false;
         })
         .then(function () {
@@ -136,27 +176,29 @@
     input.focus();
   }
 
-  function initGate(config) {
-    var gate = normalizeGate(config && config[slug]);
-
-    if (!gate) {
-      return;
-    }
-
-    if (isUnlocked()) {
-      unlockPage();
-      return;
-    }
-
+  function askForPassword(payload) {
     lockPage();
-    createGate(gate);
+    createGate(payload);
   }
 
-  fetch("/data/project-gates.json")
-    .then(function (response) {
-      if (!response.ok) throw new Error("Failed to load project gates");
-      return response.json();
-    })
-    .then(initGate)
-    .catch(function () {});
+  document.addEventListener("DOMContentLoaded", function () {
+    // Protected pages are published with their content encrypted in this element.
+    var encrypted = document.getElementById("project-encrypted");
+    if (!encrypted) return;
+
+    var payload = JSON.parse(encrypted.textContent);
+    var storedKey = getStoredKey();
+
+    if (!storedKey) {
+      askForPassword(payload);
+      return;
+    }
+
+    decrypt(storedKey, payload)
+      .then(showProject)
+      .catch(function () {
+        clearStoredKey();
+        askForPassword(payload);
+      });
+  });
 })();
