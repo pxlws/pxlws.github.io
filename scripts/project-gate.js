@@ -29,8 +29,12 @@
     } catch (e) {}
   }
 
-  function showProject(html) {
-    document.getElementById("project-container").innerHTML = html;
+  function showProject(html, keyBytes) {
+    var container = document.getElementById("project-container");
+    container.innerHTML = html;
+    container.querySelectorAll("img[data-locked-src]").forEach(function (img) {
+      loadLockedImage(img, keyBytes);
+    });
   }
 
   function lockPage() {
@@ -84,18 +88,39 @@
   }
 
   // Rejects with an OperationError when the key is wrong.
-  function decrypt(keyBytes, payload) {
+  function decryptBytes(keyBytes, iv, data) {
     return window.crypto.subtle
       .importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"])
       .then(function (key) {
-        return window.crypto.subtle.decrypt(
-          { name: "AES-GCM", iv: fromBase64(payload.iv) },
-          key,
-          fromBase64(payload.data)
+        return window.crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, data);
+      });
+  }
+
+  function decrypt(keyBytes, payload) {
+    return decryptBytes(keyBytes, fromBase64(payload.iv), fromBase64(payload.data)).then(
+      function (html) {
+        return new TextDecoder().decode(html);
+      }
+    );
+  }
+
+  // Each locked image file is a 12-byte IV followed by the encrypted image.
+  function loadLockedImage(img, keyBytes) {
+    fetch(img.getAttribute("data-locked-src"))
+      .then(function (response) {
+        if (!response.ok) throw new Error("Failed to load image");
+        return response.arrayBuffer();
+      })
+      .then(function (file) {
+        return decryptBytes(keyBytes, new Uint8Array(file, 0, 12), new Uint8Array(file, 12));
+      })
+      .then(function (data) {
+        img.src = URL.createObjectURL(
+          new Blob([data], { type: img.getAttribute("data-locked-type") })
         );
       })
-      .then(function (html) {
-        return new TextDecoder().decode(html);
+      .catch(function (error) {
+        console.error(error);
       });
   }
 
@@ -153,7 +178,7 @@
         })
         .then(function (html) {
           storeKey(keyBytes);
-          showProject(html);
+          showProject(html, keyBytes);
           unlockPage();
           overlay.remove();
         })
@@ -195,7 +220,9 @@
     }
 
     decrypt(storedKey, payload)
-      .then(showProject)
+      .then(function (html) {
+        showProject(html, storedKey);
+      })
       .catch(function () {
         clearStoredKey();
         askForPassword(payload);
